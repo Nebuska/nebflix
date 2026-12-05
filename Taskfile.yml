@@ -1,0 +1,118 @@
+version: '3'
+
+vars:
+  NAME: nebflix
+  BIN: ./bin
+  EXECUTABLE: '{{.BIN}}/{{.NAME}}'
+  MAIN_PATH: './cmd/server'
+
+
+tasks:
+  default:
+    cmds:
+     - task: run
+
+
+  run:
+    desc: Run the project
+    deps:
+      - env
+      - test
+      - build
+    dotenv:
+      - ./dev.env
+    cmds:
+      - "{{.EXECUTABLE}}"
+
+
+  build:
+    desc: Build the project
+    deps:
+      - go-tidy
+    sources:
+      - "**/*.go"
+      - go.mod
+      - go.sum
+    generates:
+      - '{{.EXECUTABLE}}'
+    cmds:
+      - "mkdir -p {{.BIN}}"
+      - "go build -o {{.EXECUTABLE}} {{.MAIN_PATH}}"
+
+
+  clean:
+    desc: Clean build artifacts
+    cmds:
+      - "rm -rf {{.EXECUTABLE}}"
+
+
+  test:
+    desc: Run tests
+    cmds:
+      - "go test ./..."
+
+  go-tidy:
+    cmds:
+      - go mod tidy
+
+
+  env:
+    desc: create or update dev.env from .env.template
+    silent: true
+    sources:
+      - ./.env.template
+    generates:
+      - ./dev.env
+    cmds:
+      - |
+        if [ ! -f .env.template ]; then
+          echo "Error: .env.template not found!"
+          exit 1
+        fi
+
+        if [ ! -f dev.env ]; then
+          cp .env.template dev.env
+          echo "dev.env created."
+          exit 0
+        fi
+
+        awk '
+          BEGIN {
+            FS = "="
+          }
+
+          # Read existing environment variables
+          FNR == NR {
+            if ($0 ~ /^[[:space:]]*#/ || $0 !~ /=/) {
+              next
+            }
+
+            key = $1
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", key)
+
+            existing[key] = $0
+            next
+          }
+
+          # Process .env.template in its original order
+          {
+            if ($0 ~ /^[[:space:]]*#/ || $0 !~ /=/) {
+              print
+              next
+            }
+
+            key = $1
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", key)
+
+            if (key in existing) {
+              print existing[key]
+              delete existing[key]
+            } else {
+              print
+            }
+          }
+        ' dev.env .env.template > dev.env.tmp
+
+        mv dev.env.tmp dev.env
+
+        echo "dev.env updated. Check it for new additions."

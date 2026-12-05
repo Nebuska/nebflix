@@ -1,0 +1,14 @@
+# Environment variables and secrets
+*.env
+!.env.template
+
+# Logs
+logs/
+*.log
+
+# IDEs and editors
+.idea/
+.vscode/
+
+# Task file validations
+.task/
