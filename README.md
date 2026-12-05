@@ -85,7 +85,7 @@ go mod download
 ### Running the Application
 
 ```bash
-go run .
+go tool task
 ```
 
 ---
